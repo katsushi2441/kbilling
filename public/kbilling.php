@@ -71,8 +71,8 @@ if ($is_admin && isset($_POST['issue'])) {
             $error = $item_err;
         } elseif (kbil_totals($items, $rate)['net'] < 0) {
             $error = '合計がマイナスになります。値引きの行をご確認ください。';
-        } elseif (!in_array($rate, array(0, 8, 10), true)) {
-            $error = '消費税率は 0 / 8 / 10 のいずれかです。';
+        } elseif (!array_key_exists($rate, kbil_rates())) {
+            $error = '消費税率は ' . implode(' / ', array_keys(kbil_rates())) . ' のいずれかです。';
         } elseif ($issued === '' || !strtotime($issued)) {
             $error = '発行日をご入力ください。';
         } elseif ($due !== '' && !strtotime($due)) {
@@ -260,10 +260,12 @@ kbil_header('管理画面', $nav);
 
     <label for="tax_rate">消費税率</label>
     <select id="tax_rate" name="tax_rate">
-      <option value="10"<?php echo kbil_default_rate() === 10 ? ' selected' : ''; ?>>10%</option>
-      <option value="8"<?php echo kbil_default_rate() === 8 ? ' selected' : ''; ?>>8%（軽減税率）</option>
-      <option value="0"<?php echo kbil_default_rate() === 0 ? ' selected' : ''; ?>>0%（対象外）</option>
+      <?php foreach (kbil_rates() as $v => $label): ?>
+      <option value="<?php echo (int)$v; ?>"<?php echo kbil_default_rate() === $v ? ' selected' : ''; ?>><?php echo kbil_h($label); ?></option>
+      <?php endforeach; ?>
     </select>
+    <p class="hint">税率は、請求書を出す日ではなく取引の日で決まります。8% と 1% の取引は、請求書を分けてください。
+      8% と 1% の品目には「軽減税率対象」と書き添えてください。</p>
 
     <label for="issued_on">発行日<span class="req">*</span></label>
     <input type="date" id="issued_on" name="issued_on" required value="<?php echo date('Y-m-d'); ?>">

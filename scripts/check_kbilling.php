@@ -111,6 +111,10 @@ check('消費税10%', $t['tax'], 300);
 check('税込合計', $t['total'], 3300);
 
 check('8%', kbil_totals(array(array('name' => 'a', 'qty' => 1, 'unit' => 1000)), 8)['tax'], 80);
+check('1%', kbil_totals(array(array('name' => 'a', 'qty' => 120, 'unit' => 1000)), 1), array('net' => 120000, 'tax' => 1200, 'total' => 121200, 'rate' => 1));
+check('1%で1円に満たなければ0円', kbil_totals(array(array('name' => 'a', 'qty' => 1, 'unit' => 50)), 1)['tax'], 0);
+check('1%は小計にまとめて掛ける', kbil_totals(array(array('name' => 'a', 'qty' => 30, 'unit' => 50)), 1)['tax'], 15);
+check('選べる税率', array_keys(kbil_rates()), array(10, 8, 1, 0));
 check('0%は課税しない', kbil_totals(array(array('name' => 'a', 'qty' => 1, 'unit' => 1000)), 0)['tax'], 0);
 check('端数は切り捨て', kbil_totals(array(array('name' => 'a', 'qty' => 1, 'unit' => 999)), 10)['tax'], 99);
 

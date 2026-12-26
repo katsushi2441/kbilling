@@ -56,9 +56,23 @@ function kbil_issuer() {
     );
 }
 
-/** 消費税率の既定値。請求書ごとに変えられる。 */
+/**
+ * 選べる消費税率。画面の選択肢と、受け取る側の確かめの両方がこの一覧を使う。
+ * 税率が変わるときは、ここだけを直す（発行済みの請求書は、税率も税額も台帳の値のまま）。
+ */
+function kbil_rates() {
+    return array(
+        10 => '10%',
+        8  => '8%（軽減税率）',
+        1  => '1%（飲食料品・2027年4月1日〜2029年3月31日の取引）',
+        0  => '0%（対象外）',
+    );
+}
+
+/** 消費税率の既定値。請求書ごとに変えられる。一覧に無い値が設定されていたら 10。 */
 function kbil_default_rate() {
-    return defined('KBIL_TAX_RATE') ? (int)KBIL_TAX_RATE : 10;
+    $r = defined('KBIL_TAX_RATE') ? (int)KBIL_TAX_RATE : 10;
+    return array_key_exists($r, kbil_rates()) ? $r : 10;
 }
 
 /** 支払期限の既定（発行日から何日後か）。 */
