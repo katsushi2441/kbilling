@@ -70,11 +70,19 @@ fi
 if [[ -f /home/kojima/work/aixec/.env ]]; then
   # FTP_USER は対象にしない。この環境では公開ドメイン名と同じ文字列で、
   # README のURLに出るのが正常。秘密なのはパスワードと鍵の方。
+  # README の「デモ:」の行に公開しているデモ用パスワードだけは、その行に限って見逃す
+  # （ほかの製品のデモが同じ文字列を使っていて .env に入っているため）。ほかの場所に出たら止める。
+  demo_pw="$(sed -n 's/^デモ: .*パスワード `\([^`]*\)`.*/\1/p' README.md | head -1)"
   while IFS='=' read -r key val; do
     [[ "$key" =~ ^(FTP_PASS|.*SECRET|.*TOKEN|.*PASSWORD|.*_KEY)$ ]] || continue
     val="${val%\"}"; val="${val#\"}"
     [[ ${#val} -ge 8 ]] || continue
-    if grep -rlIF -- "$val" "$OUT" >/dev/null 2>&1; then
+    if [[ -n "$demo_pw" && "$val" == "$demo_pw" ]]; then
+      hit="$(grep -rhIF -- "$val" "$OUT" | grep -v '^デモ: ' || true)"
+    else
+      hit="$(grep -rlIF -- "$val" "$OUT" || true)"
+    fi
+    if [[ -n "$hit" ]]; then
       echo "NG: 認証情報（$key の値）が混ざっています" >&2; ng=1
     fi
   done < /home/kojima/work/aixec/.env
