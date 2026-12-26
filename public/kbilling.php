@@ -69,6 +69,8 @@ if ($is_admin && isset($_POST['issue'])) {
             $error = '送信先のメールアドレスをご入力ください。';
         } elseif ($item_err !== '') {
             $error = $item_err;
+        } elseif (kbil_totals($items, $rate)['net'] < 0) {
+            $error = '合計がマイナスになります。値引きの行をご確認ください。';
         } elseif (!in_array($rate, array(0, 8, 10), true)) {
             $error = '消費税率は 0 / 8 / 10 のいずれかです。';
         } elseif ($issued === '' || !strtotime($issued)) {

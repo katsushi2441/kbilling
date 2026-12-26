@@ -110,7 +110,7 @@ function kbil_password_login($password) {
     }
     kbil_login_clear_fail();
     session_regenerate_id(true);   // ログイン後にIDを変える（固定化対策）
-    $_SESSION['kbil_admin'] = true;
+    $_SESSION['kbil_admin'] = kbil_place_id();   // どの置き場に入ったかまで残す
     return true;
 }
 
@@ -127,11 +127,21 @@ function kbil_auth_start() {
         return;
     }
     if (session_status() !== PHP_SESSION_ACTIVE) {
-        session_name('KBILSESSID');
+        // 同じドメインに請求書を会社ごとにいくつも置いたとき、ログインが混ざらないよう
+        // Cookie の名前と有効な場所を置き場ごとに分ける
+        session_name('KBILSESSID' . substr(kbil_place_id(), 0, 12));
         $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
-        @session_set_cookie_params(0, '/', '', $secure, true);
+        $dir = isset($_SERVER['SCRIPT_NAME'])
+            ? rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') : '';
+        if ($dir === '.') { $dir = ''; }
+        @session_set_cookie_params(0, $dir . '/', '', $secure, true);
         @session_start();
     }
+}
+
+/** この置き場（データのフォルダ）を表す印。ログインがどの置き場のものかの照合に使う。 */
+function kbil_place_id() {
+    return hash('sha256', KBIL_DATA_DIR);
 }
 
 /** いま管理者としてログインしているか。 */
@@ -144,7 +154,8 @@ function kbil_is_admin() {
         $user = strtolower(ltrim(trim((string)$auth['session_user']), '@'));
         return $user !== '' && hash_equals(strtolower(KBIL_ADMIN), $user);
     }
-    return !empty($_SESSION['kbil_admin']) && kbil_password_hash_set();
+    return isset($_SESSION['kbil_admin']) && is_string($_SESSION['kbil_admin'])
+        && hash_equals(kbil_place_id(), $_SESSION['kbil_admin']) && kbil_password_hash_set();
 }
 
 function kbil_auth_logout() {
